@@ -1,14 +1,15 @@
 PASS [G01_shard_manifest] 4 shards, 8192 records, 0 failed, 0 non-monotonic trajectories
-PASS [G02_thm1_monotonicity] min (1-x^2)/(1+x^2)^2 = -0.125000000000000 at x=sqrt(3); production mc<0.6<<8
-PASS [G03_thm2_sign_flip] Wi12/b2 diff=-0.3153 (drag enh.), Wi96/b2 diff=+0.1778
+PASS [G02_thm1_monotonicity] min (1-x^2)/(1+x^2)^2 = -0.125000000000000 at x=sqrt(3); scalar #4891 mc<0.6<<8; poly sD'<2(D-1) ok
+PASS [G03_thm2_sign_flip] mom-alt: Wi12/b3 unit=+0.3604 rouse=+0.1072; Wi96/b2 unit=-0.1778 rouse=-0.0166
 PASS [G04_bateman_midpoint] max_bin_err=1.96e-04, max_mass_err=2.11e-15
 PASS [G05_ziff_mcgrady_exact] max_rel_err=1.219e-03, mass_err=3.00e-15, ratio=1.5
 PASS [G06_thm3_intermittency_feedback] det Wi=12,24 dDR=0, Wi=96 m2=0.2500; fb_gain=+0.1644, Re_b ratio=2.29x
 PASS [G07_thm4_grid_and_baselines] Cf_N err: Re600=0.008%, Re2000=1.324%, Re5186 Unif=14.01% vs Cos=0.280%; dyw_gap=0.024
-PASS [G08_exp3_closure_and_replay] max_mass_err=2.66e-15, shard-vs-exp3 max|z|=0.90, Wi96 unit-mom=+0.2223
-PASS [G09_exp4_scission_kernels] max_mass_err=6.44e-15, band_sum_err=9.35e-10, Wi24 rnd-mid=+0.0643, b3(mcut)=0 vs b3(rcut)=0.309
+PASS [G08_exp3_closure_and_replay] max_mass_err=2.66e-15, shard max|z|=0.90, Wi96 mom-unit=-0.2223 zimm=-0.1204 rouse=-0.0276; Wi48 flip unit=-0.0774 vs rouse=+0.0273
+PASS [G09_exp4_scission_kernels] max_mass_err=6.44e-15, band_sum_err=9.35e-10, Wi24 rnd-mid=+0.0643, b3..11(mcut)=0 vs b3=0.309, b3..11=0.412
 PASS [G10_exp6_decay_crossover] 32 fits; Wi24 beta=1.166, Wi96 beta=0.607, rnd96 RMSE gain=10.4x
 PASS [G11_independent_root_check] y+=50 Re=2000 Wi=96 root=0.214307794132, residual=-1.11e-16
+PASS [G12_moment_low_wi_enhancement] m=1, c=0.45, Re=2000: Wi=0 DR=-0.3125, Wi=0.5 DR=-0.1933 (py ref -0.193266), zero in (1.0, 1.25)
 PASS [T1_corrupt_shard_count] tamper caught
 PASS [T2_flip_sign_flip_claim] tamper caught
 PASS [T3_break_bateman_mass] tamper caught
@@ -17,7 +18,10 @@ PASS [T5_break_det_threshold] tamper caught
 PASS [T6_break_grid_claim] tamper caught
 PASS [T7_break_closure_mass] tamper caught
 PASS [T8_break_cutoff_arrest] tamper caught
-SUMMARY: 11/11 check groups passed, 8/8 tamper tests caught
-DETERMINISM_SHA256=cc34c065864d01fa10af26bcdf07bf0c47f67d9691eec0dd7b7e584851d30886
+PASS [T9_break_low_wi_neg_dr] tamper caught
+PASS [T10_break_rouse_sign_reversal] tamper caught
+PASS [T11_break_below_lmin_sum] tamper caught
+SUMMARY: 12/12 check groups passed, 11/11 tamper tests caught
+DETERMINISM_SHA256=a1ba8e1bfb12314653ee84d5854ad80bdc591e2c0440d899020a0c0a4c00a9c5
 PYC_COUNT=0
 LEAK_HITS=0

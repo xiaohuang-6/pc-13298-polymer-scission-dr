@@ -786,17 +786,34 @@ void run_exp2(const std::string& path) {
             double x2 = x * x;
             SpecBin sb{1.0, x, x2, 1.0};
             SpecBin sbr{1.0, x, x2, x};
+            SpecBin sbz{1.0, x, std::pow(x, 1.8), std::pow(x, 0.8)};
             ProfileResult pm = solve_profile(g, Wi, 0.45, ClosureType::Moment, x2, nullptr, 0, 52);
             ProfileResult pu = solve_profile(g, Wi, 0.45, ClosureType::PolyUnit, x2, &sb, 1, 52);
             ProfileResult pr = solve_profile(g, Wi, 0.45, ClosureType::PolyRouse, x2, &sbr, 1, 52);
+            ProfileResult pz = solve_profile(g, Wi, 0.45, ClosureType::PolyZimmGood, x2, &sbz, 1, 52);
             if (!first) os << ",\n";
             first = false;
             os << "    {\"Wi\":" << Wi << ",\"bin\":" << bi
                << ",\"Wi_bin\":" << (Wi * x2)
                << ",\"DR_moment\":" << (1.0 - pm.Cf / p0.Cf)
                << ",\"DR_poly_unit\":" << (1.0 - pu.Cf / p0.Cf)
-               << ",\"DR_poly_rouse\":" << (1.0 - pr.Cf / p0.Cf) << "}";
+               << ",\"DR_poly_rouse\":" << (1.0 - pr.Cf / p0.Cf)
+               << ",\"DR_poly_zimm_good\":" << (1.0 - pz.Cf / p0.Cf) << "}";
         }
+    }
+    os << "\n  ],\n";
+
+    // (d) Low-Wi moment-closure viscous drag enhancement (m=1, c=0.45, Re_tau=2000, Cos512)
+    // Shows DR_moment < 0 is possible at low Wi (e.g., Wi=0.5 gives DR ~ -0.193);
+    // production runs stay positive only because they evaluate at undegraded Wi >= 12.
+    os << "  \"moment_low_wi_enhancement\":[\n";
+    first = true;
+    ProfileResult p0_low = solve_profile(g, 0.5, 0.45, ClosureType::Moment, 0.0, nullptr, 0, 52);
+    for (double Wi : {0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 12.0}) {
+        ProfileResult pm = solve_profile(g, Wi, 0.45, ClosureType::Moment, 1.0, nullptr, 0, 52);
+        if (!first) os << ",\n";
+        first = false;
+        os << "    {\"Wi\":" << Wi << ",\"m\":1,\"c\":0.45,\"Re\":2000,\"DR_moment\":" << (1.0 - pm.Cf / p0_low.Cf) << "}";
     }
     os << "\n  ]\n}\n";
 }
