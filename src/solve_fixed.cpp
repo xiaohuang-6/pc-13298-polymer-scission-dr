@@ -24,8 +24,9 @@
 //   5. Exact M=2048 discrete monomer-space O(M) backward-sweep random uniform-bond scission
 //      (Ziff & McGrady 1985 discrete analogue) alongside exact binary midpoint scission
 //      and optional finite minimum chain-length floor L_min
-//   6. Ablations for lognormal intermittency (sigma=0.8 vs 0), friction feedback (coupled vs frozen),
-//      and operating condition (fixed Re_tau vs fixed bulk Re_b)
+//   6. Ablations for lognormal intermittency (sigma=0.8 vs 0), assumed legacy sqrt(Cf/Cf_N)
+//      strain rule vs physical constant-wall-shear-rate (fb=1) baseline, and operating condition
+//      (fixed Re_tau vs fixed bulk Re_b with Wi_eff = Wi_N * (Re_tau/Re_tau_N)^2 = Wi_N * Cf/Cf_N)
 //   7. Exact analytic benchmarks: Bateman midpoint ODE & Ziff-McGrady lambda=1 random scission
 
 namespace {
@@ -47,6 +48,19 @@ constexpr double BURST_MU = -0.5 * BURST_SIGMA * BURST_SIGMA;
 enum class GridType { Uniform, Cosine, Log };
 enum class ClosureType { Moment, PolyUnit, PolyRouse, PolyZimmGood };
 enum class KernelType { Midpoint, Random };
+enum class StrainRule { UnitFb, LegacySqrtCf, LegacyFrozenSqrtCf };
+
+inline const char* strain_rule_name(StrainRule sr) {
+    if (sr == StrainRule::UnitFb) return "unit_fb";
+    if (sr == StrainRule::LegacySqrtCf) return "legacy_sqrtcf";
+    return "legacy_frozen_sqrtcf";
+}
+
+inline double wi_cf_exponent(StrainRule sr, bool fixed_reb) {
+    if (fixed_reb) return (sr == StrainRule::UnitFb) ? 1.0 : 1.5;
+    if (sr == StrainRule::LegacySqrtCf) return 0.5;
+    return 0.0;
+}
 
 struct Grid {
     int N = 0;
@@ -226,8 +240,39 @@ ProfileResult solve_profile(const Grid& g, double Wi, double c, ClosureType ct,
     return res;
 }
 
+// Precompute normalized Cosine grid intervals eta in [0,1] for allocation-free fixed-Re_b solves.
+struct CosUnit {
+    std::vector<double> eta, deta;
+};
+
+CosUnit make_cos_unit(int N) {
+    CosUnit cu;
+    cu.eta.resize(N);
+    cu.deta.resize(N);
+    double prev = 0.0;
+    for (int i = 0; i < N; ++i) {
+        double next = 0.5 * (1.0 - std::cos(M_PI * (i + 1) / N));
+        cu.eta[i] = 0.5 * (prev + next);
+        cu.deta[i] = next - prev;
+        prev = next;
+    }
+    return cu;
+}
+
+void fill_cos_grid(Grid& g, const CosUnit& cu, double Re) {
+    g.Re = Re;
+    const double inv_Re = 1.0 / Re;
+    for (int i = 0; i < g.N; ++i) {
+        double y = Re * cu.eta[i];
+        g.y[i] = y;
+        g.dy[i] = Re * cu.deta[i];
+        g.lmix[i] = KAPPA * y * (1.0 - std::exp(-y / A_PLUS));
+        g.tau[i] = 1.0 - y * inv_Re;
+    }
+}
+
 // Solve fixed bulk Reynolds number Re_b = Re_tau * Ub+(Re_tau, Wi_eff) where
-// Wi_eff = Wi_N * (Re_tau / Re_tau_N)^2.
+// Wi_eff = Wi_N * (Re_tau / Re_tau_N)^2 = Wi_N * (Cf / Cf_N) (power 1 in Cf/Cf_N).
 struct FixedRebResult {
     double Re_tau = 0.0;
     double Wi_eff = 0.0;
@@ -236,21 +281,61 @@ struct FixedRebResult {
 
 FixedRebResult solve_fixed_reb(double Re_b, double Re_tau_N, double Wi_N, double c,
                                ClosureType ct, double moment, const SpecBin* bins, int nbins,
-                               int N_grid, int n_bisect) {
-    // Re_tau * Ub+(Re_tau) is strictly increasing with Re_tau (since increasing Re_tau lowers DR or keeps higher Re_tau)
-    // Bracket in [50, 1.05 * Re_tau_N]
-    double lo = 40.0, hi = Re_tau_N * 1.02;
-    FixedRebResult out;
-    for (int it = 0; it < 28; ++it) {
-        double mid = 0.5 * (lo + hi);
-        double frac = mid / Re_tau_N;
+                               const CosUnit& cu, Grid& work, int n_bisect, double hint_rt = -1.0) {
+    // Re_tau * Ub+(Re_tau, Wi_eff) is strictly increasing with Re_tau.
+    // Use tight verified warm-start bracket when hint_rt > 0, else [40, 1.02 * Re_tau_N],
+    // then safeguarded secant/bisection to relative tolerance 1e-10.
+    const double inv_rn = 1.0 / Re_tau_N;
+    auto eval = [&](double rt, FixedRebResult& dst) {
+        double frac = rt * inv_rn;
         double wi_eff = Wi_N * frac * frac;
-        Grid g = make_grid(mid, N_grid, GridType::Cosine);
-        ProfileResult pr = solve_profile(g, wi_eff, c, ct, moment, bins, nbins, n_bisect);
-        double reb = mid * pr.Ub;
-        out = {mid, wi_eff, pr};
-        if (reb > Re_b) hi = mid;
-        else lo = mid;
+        fill_cos_grid(work, cu, rt);
+        ProfileResult pr = solve_profile(work, wi_eff, c, ct, moment, bins, nbins, n_bisect);
+        dst = {rt, wi_eff, pr};
+        return rt * pr.Ub - Re_b;
+    };
+
+    double lo = 40.0, hi = Re_tau_N * 1.02;
+    double flo = 0.0, fhi = 0.0;
+    FixedRebResult out, out_lo, out_hi;
+    bool have_bounds = false;
+    if (hint_rt > 45.0 && hint_rt < Re_tau_N * 1.01) {
+        double hlo = std::max(40.0, hint_rt * 0.99);
+        double hhi = std::min(Re_tau_N * 1.02, hint_rt * 1.02);
+        flo = eval(hlo, out_lo);
+        if (flo <= 0.0) {
+            fhi = eval(hhi, out_hi);
+            if (fhi >= 0.0) {
+                lo = hlo; hi = hhi; have_bounds = true;
+            } else {
+                lo = hhi; flo = fhi; out_lo = out_hi;
+                fhi = eval(hi, out_hi);
+                have_bounds = (fhi >= 0.0);
+            }
+        } else {
+            hi = hlo; fhi = flo; out_hi = out_lo;
+            flo = eval(lo, out_lo);
+            have_bounds = (flo <= 0.0);
+        }
+    }
+    if (!have_bounds) {
+        lo = 40.0; hi = Re_tau_N * 1.02;
+        flo = eval(lo, out_lo);
+        fhi = eval(hi, out_hi);
+    }
+    out = (std::abs(flo) < std::abs(fhi)) ? out_lo : out_hi;
+    for (int it = 0; it < 36; ++it) {
+        if ((hi - lo) <= 1e-9 * Re_tau_N) break;
+        double mid = 0.5 * (lo + hi);
+        if (fhi > flo) {
+            double sec = lo - flo * (hi - lo) / (fhi - flo);
+            // Safeguard secant strictly inside interior 5%..95% of bracket to guarantee convergence
+            if (sec > lo + 0.02 * (hi - lo) && sec < hi - 0.02 * (hi - lo)) mid = sec;
+        }
+        double fmid = eval(mid, out);
+        if (std::abs(fmid) <= 1e-10 * Re_b) break;
+        if (fmid > 0.0) { hi = mid; fhi = fmid; out_hi = out; }
+        else { lo = mid; flo = fmid; out_lo = out; }
     }
     return out;
 }
@@ -282,8 +367,8 @@ struct RunConfig {
     KernelType kernel = KernelType::Midpoint;
     int m_min = 1;            // 1 = no floor; 512 = L_min = L_0/4 (i_max=2)
     bool bursty = true;       // false => sigma = 0 (deterministic mean strain)
-    bool coupled_fb = true;   // false => frozen sqrt(Cf(0)/Cf_N)
-    bool fixed_reb = false;   // false => fixed Re_tau; true => fixed bulk Re_b
+    StrainRule strain_rule = StrainRule::LegacySqrtCf;
+    bool fixed_reb = false;   // false => fixed Re_tau; true => fixed bulk Re_b (requires UnitFb)
     bool indep_seed = false;  // false => CRN matching legacy solve.cpp
     int reps = 512;
     int n_steps = 500;
@@ -388,8 +473,12 @@ int build_spectrum(const std::vector<double>& f, bool midpoint_only, const SpecT
 }
 
 std::vector<CaseSummary> run_config(const RunConfig& cfg) {
+    if (cfg.fixed_reb && cfg.strain_rule != StrainRule::UnitFb) {
+        throw std::logic_error("fixed_reb requires StrainRule::UnitFb to avoid double-counting Cf/Cf_N");
+    }
     std::vector<CaseSummary> results(8);
     const SpecTables tbl = make_spec_tables(cfg.closure);
+    const CosUnit cos_unit = make_cos_unit(cfg.N_grid);
     const auto& xval = tbl.x;
     const auto& x2val = tbl.x2;
 
@@ -422,11 +511,23 @@ std::vector<CaseSummary> run_config(const RunConfig& cfg) {
             if (cfg.kernel == KernelType::Random) cum.assign(M_MAX + 2, 0.0);
             f[M_MAX] = 1.0;
 
+            Grid work_grid;
+            if (cfg.fixed_reb) {
+                work_grid.N = cfg.N_grid;
+                work_grid.y.resize(cfg.N_grid);
+                work_grid.dy.resize(cfg.N_grid);
+                work_grid.lmix.resize(cfg.N_grid);
+                work_grid.tau.resize(cfg.N_grid);
+            }
+
             double strain_scale_frozen = 1.0;
             double max_merr = 0.0;
             double vt0 = 0.0, vt475 = 0.0, rt0 = Re, rt475 = Re;
+            double prev_m2 = -1.0;
+            double prev_Cf = 0.0, prev_virk = 0.0, prev_re = Re, prev_wi = Wi;
             SpecBin spec[N_QUAD];
             const bool mid_only = (cfg.kernel == KernelType::Midpoint);
+            const bool can_cache_m2 = (cfg.closure == ClosureType::Moment);
             const int stride = cfg.n_steps / 20;
 
             for (int t = 0; t < cfg.n_steps; ++t) {
@@ -445,17 +546,22 @@ std::vector<CaseSummary> run_config(const RunConfig& cfg) {
                 }
 
                 double Cf = 0.0, virk = 0.0, re_cur = Re, wi_cur = Wi;
-                if (cfg.fixed_reb) {
+                if (can_cache_m2 && m2 == prev_m2) {
+                    Cf = prev_Cf; virk = prev_virk; re_cur = prev_re; wi_cur = prev_wi;
+                } else if (cfg.fixed_reb) {
                     FixedRebResult fr = solve_fixed_reb(Re_b, Re, Wi, c, cfg.closure, m2, spec, nb,
-                                                        cfg.N_grid, cfg.n_bisect);
+                                                        cos_unit, work_grid, cfg.n_bisect,
+                                                        (prev_m2 >= 0.0) ? prev_re : -1.0);
                     Cf = fr.prof.Cf;
                     virk = fr.prof.virk_rmse_dyw;
                     re_cur = fr.Re_tau;
                     wi_cur = fr.Wi_eff;
+                    if (can_cache_m2) { prev_m2 = m2; prev_Cf = Cf; prev_virk = virk; prev_re = re_cur; prev_wi = wi_cur; }
                 } else {
                     ProfileResult pr = solve_profile(g0, Wi, c, cfg.closure, m2, spec, nb, cfg.n_bisect);
                     Cf = pr.Cf;
                     virk = (cfg.grid == GridType::Uniform) ? pr.virk_rmse_uw : pr.virk_rmse_dyw;
+                    if (can_cache_m2) { prev_m2 = m2; prev_Cf = Cf; prev_virk = virk; prev_re = re_cur; prev_wi = wi_cur; }
                 }
 
                 double mass = 0.0;
@@ -483,7 +589,12 @@ std::vector<CaseSummary> run_config(const RunConfig& cfg) {
                 }
 
                 double gval = cfg.bursty ? std::exp(BURST_SIGMA * normal(rng) + BURST_MU) : 1.0;
-                double fb = cfg.coupled_fb ? std::sqrt(Cf / CfN) : strain_scale_frozen;
+                double fb = 1.0;
+                if (cfg.strain_rule == StrainRule::LegacySqrtCf) {
+                    fb = std::sqrt(Cf / CfN);
+                } else if (cfg.strain_rule == StrainRule::LegacyFrozenSqrtCf) {
+                    fb = strain_scale_frozen;
+                }
                 double strain = gval * fb;
 
                 if (mid_only) {
@@ -580,7 +691,8 @@ void write_config_json(std::ostream& os, const RunConfig& cfg, const std::vector
     os << "    {\"label\":\"" << cfg.label << "\",\"reps\":" << cfg.reps
        << ",\"N_grid\":" << cfg.N_grid << ",\"n_bisect\":" << cfg.n_bisect
        << ",\"m_min\":" << cfg.m_min << ",\"bursty\":" << (cfg.bursty ? "true" : "false")
-       << ",\"coupled_fb\":" << (cfg.coupled_fb ? "true" : "false")
+       << ",\"strain_rule\":\"" << strain_rule_name(cfg.strain_rule)
+       << "\",\"wi_cf_exponent\":" << wi_cf_exponent(cfg.strain_rule, cfg.fixed_reb)
        << ",\"fixed_reb\":" << (cfg.fixed_reb ? "true" : "false")
        << ",\"cases\":[\n";
     for (size_t i = 0; i < rows.size(); ++i) {
@@ -879,18 +991,43 @@ int main(int argc, char** argv) {
     }
     if (which == "all" || which == "exp5") {
         std::vector<RunConfig> cfgs;
-        auto add = [&](std::string lbl, bool bursty, bool coupled, bool fixed_reb) {
+        auto add = [&](std::string lbl, bool bursty, StrainRule sr, bool fixed_reb) {
             RunConfig c;
             c.label = std::move(lbl); c.grid = GridType::Cosine; c.N_grid = 256; c.n_bisect = 52;
             c.closure = ClosureType::Moment; c.kernel = KernelType::Midpoint;
-            c.bursty = bursty; c.coupled_fb = coupled; c.fixed_reb = fixed_reb; c.reps = reps;
+            c.bursty = bursty; c.strain_rule = sr; c.fixed_reb = fixed_reb; c.reps = reps;
             cfgs.push_back(c);
         };
-        add("coupled_bursty_fixed_retau", true, true, false);
-        add("coupled_det_fixed_retau", false, true, false);
-        add("frozen_bursty_fixed_retau", true, false, false);
-        add("coupled_bursty_fixed_reb", true, true, true);
+        // Physical wall-shear-rate baseline (fb = 1; fixed Re_tau => Wi_brk = Wi_N,
+        // fixed Re_b => Wi_brk = Wi_eff = Wi_N * (Re_tau/Re_tau_N)^2 = Wi_N * Cf/Cf_N, power 1)
+        add("unitfb_bursty_fixed_retau", true, StrainRule::UnitFb, false);
+        add("unitfb_det_fixed_retau", false, StrainRule::UnitFb, false);
+        add("unitfb_bursty_fixed_reb", true, StrainRule::UnitFb, true);
+        add("unitfb_det_fixed_reb", false, StrainRule::UnitFb, true);
+        // Legacy solve.cpp line-137 assumed strain rule (fb = sqrt(Cf/Cf_N) at fixed Re_tau)
+        add("legacy_sqrtcf_bursty_fixed_retau", true, StrainRule::LegacySqrtCf, false);
+        add("legacy_sqrtcf_det_fixed_retau", false, StrainRule::LegacySqrtCf, false);
+        add("legacy_sqrtcf_frozen_fixed_retau", true, StrainRule::LegacyFrozenSqrtCf, false);
         write_suite(out_dir + "/exp5_feedback_intermittency.json", "exp5_feedback_intermittency", cfgs);
+    }
+    if (which == "unitfb_diag") {
+        // Optional diagnostic comparing closure/kernel ablations under fb = 1 (not part of default "all").
+        std::vector<RunConfig> cfgs;
+        auto add = [&](std::string lbl, ClosureType ct, KernelType kt, int m_min) {
+            RunConfig c;
+            c.label = std::move(lbl); c.grid = GridType::Cosine; c.N_grid = 256; c.n_bisect = 52;
+            c.closure = ct; c.kernel = kt; c.m_min = m_min;
+            c.strain_rule = StrainRule::UnitFb; c.reps = reps;
+            cfgs.push_back(c);
+        };
+        add("unitfb_cos_moment", ClosureType::Moment, KernelType::Midpoint, 1);
+        add("unitfb_cos_poly_unit", ClosureType::PolyUnit, KernelType::Midpoint, 1);
+        add("unitfb_cos_poly_rouse", ClosureType::PolyRouse, KernelType::Midpoint, 1);
+        add("unitfb_cos_poly_zimm_good", ClosureType::PolyZimmGood, KernelType::Midpoint, 1);
+        add("unitfb_random_unbounded_moment", ClosureType::Moment, KernelType::Random, 1);
+        add("unitfb_midpoint_cutoff_moment", ClosureType::Moment, KernelType::Midpoint, 512);
+        add("unitfb_random_cutoff_moment", ClosureType::Moment, KernelType::Random, 512);
+        write_suite(out_dir + "/unitfb_diag.json", "unitfb_diag", cfgs);
     }
     return 0;
 }

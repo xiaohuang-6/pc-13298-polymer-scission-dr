@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pure-stdlib verifier for PC-13298 coupled mixing-length + polymer scission repo.
 
-Checks 12 mathematical/numerical/integrity groups plus 11 independent tamper tests.
+Checks 13 mathematical/numerical/integrity groups plus 14 independent tamper tests.
 Outputs deterministic byte-identical text when run repeatedly.
 """
 import copy
@@ -28,6 +28,7 @@ def load_all():
         "exp4_scission_kernel.json",
         "exp5_feedback_intermittency.json",
         "exp6_decay_fits.json",
+        "unitfb_diag.json",
     ]
     return {n: json.loads((DATA / n).read_text()) for n in names}
 
@@ -165,27 +166,68 @@ def verify_all(ds, emit=True):
         f"max_rel_err={max_zm_rel:.3e}, mass_err={e2['zm_max_mass_err']:.2e}, ratio=1.5",
     )
 
-    # 6. Theorem 3: unit-mean lognormal burst & exact deterministic threshold check
+    # 6. Theorem 3: unit-mean lognormal burst, physical fb=1 (power-0 fixed Re_tau, power-1 fixed Re_b),
+    #    and legacy solve.cpp assumed sqrt(Cf/Cf_N) strain rule side by side
     e5 = ds["exp5_feedback_intermittency.json"]
+    e5_cfg = {cfg["label"]: cfg for cfg in e5["configs"]}
     e5_map = {cfg["label"]: {(c["Re"], c["Wi"]): c for c in cfg["cases"]} for cfg in e5["configs"]}
     mean_burst = math.exp(0.5 * 0.8 * 0.8 - 0.32)
-    det_12 = e5_map["coupled_det_fixed_retau"][(2000, 12)]
-    det_24 = e5_map["coupled_det_fixed_retau"][(2000, 24)]
-    det_96 = e5_map["coupled_det_fixed_retau"][(2000, 96)]
-    cb_96 = e5_map["coupled_bursty_fixed_retau"][(2000, 96)]
-    fr_96 = e5_map["frozen_bursty_fixed_retau"][(2000, 96)]
-    reb_96 = e5_map["coupled_bursty_fixed_reb"][(2000, 96)]
-    fb_gain = (cb_96["dr_mean"][0] - cb_96["dr_mean"][-1]) - (fr_96["dr_mean"][0] - fr_96["dr_mean"][-1])
-    reb_ratio = (cb_96["dr_mean"][0] - cb_96["dr_mean"][-1]) / (reb_96["dr_mean"][0] - reb_96["dr_mean"][-1])
+    max_m5 = max(c["max_mass_err"] for cfg in e5["configs"] for c in cfg["cases"])
+    # Check explicit scaling exponents and absence of double-counted fixed_reb
+    exp_ok = (
+        e5_cfg["unitfb_bursty_fixed_retau"]["strain_rule"] == "unit_fb"
+        and e5_cfg["unitfb_bursty_fixed_retau"]["wi_cf_exponent"] == 0
+        and e5_cfg["unitfb_bursty_fixed_reb"]["strain_rule"] == "unit_fb"
+        and e5_cfg["unitfb_bursty_fixed_reb"]["wi_cf_exponent"] == 1
+        and e5_cfg["unitfb_det_fixed_reb"]["strain_rule"] == "unit_fb"
+        and e5_cfg["unitfb_det_fixed_reb"]["wi_cf_exponent"] == 1
+        and e5_cfg["legacy_sqrtcf_bursty_fixed_retau"]["strain_rule"] == "legacy_sqrtcf"
+        and e5_cfg["legacy_sqrtcf_bursty_fixed_retau"]["wi_cf_exponent"] == 0.5
+        and e5_cfg["legacy_sqrtcf_frozen_fixed_retau"]["strain_rule"] == "legacy_frozen_sqrtcf"
+        and e5_cfg["legacy_sqrtcf_frozen_fixed_retau"]["wi_cf_exponent"] == 0
+    )
+    # Jensen check for fixed_reb: E[(Re_tau/Re_tau_N)^2] = 1 - E[DR0] >= (E[Re_tau]/Re_tau_N)^2
+    jensen_ok = True
+    for lbl in ("unitfb_bursty_fixed_reb", "unitfb_det_fixed_reb"):
+        for c in e5_cfg[lbl]["cases"]:
+            diff = (1.0 - c["dr_mean"][0]) - (c["retau_t0"] / c["Re"]) ** 2
+            if not (0.0 <= diff < 1e-3):
+                jensen_ok = False
+    u_det_12 = e5_map["unitfb_det_fixed_retau"][(2000, 12)]
+    u_det_24 = e5_map["unitfb_det_fixed_retau"][(2000, 24)]
+    u_det_48 = e5_map["unitfb_det_fixed_retau"][(2000, 48)]
+    u_reb_d12 = e5_map["unitfb_det_fixed_reb"][(2000, 12)]
+    u_reb_d24 = e5_map["unitfb_det_fixed_reb"][(2000, 24)]
+    u_reb_d48 = e5_map["unitfb_det_fixed_reb"][(2000, 48)]
+    u_reb_d96 = e5_map["unitfb_det_fixed_reb"][(2000, 96)]
+    u_b_96 = e5_map["unitfb_bursty_fixed_retau"][(2000, 96)]
+    u_reb_96 = e5_map["unitfb_bursty_fixed_reb"][(2000, 96)]
+    u_loss_rt = u_b_96["dr_mean"][0] - u_b_96["dr_mean"][-1]
+    u_loss_rb = u_reb_96["dr_mean"][0] - u_reb_96["dr_mean"][-1]
+    u_reb_ratio = u_loss_rt / u_loss_rb
+    l_det_12 = e5_map["legacy_sqrtcf_det_fixed_retau"][(2000, 12)]
+    l_det_24 = e5_map["legacy_sqrtcf_det_fixed_retau"][(2000, 24)]
+    l_det_96 = e5_map["legacy_sqrtcf_det_fixed_retau"][(2000, 96)]
+    l_b_96 = e5_map["legacy_sqrtcf_bursty_fixed_retau"][(2000, 96)]
+    l_f_96 = e5_map["legacy_sqrtcf_frozen_fixed_retau"][(2000, 96)]
+    l_fb_gain = (l_b_96["dr_mean"][0] - l_b_96["dr_mean"][-1]) - (l_f_96["dr_mean"][0] - l_f_96["dr_mean"][-1])
     ok(
-        "G06_thm3_intermittency_feedback",
+        "G06_thm3_strain_rules_and_reb",
         abs(mean_burst - 1.0) < 1e-15
-        and abs(det_12["dr_mean"][-1] - det_12["dr_mean"][0]) < 1e-12
-        and abs(det_24["dr_mean"][-1] - det_24["dr_mean"][0]) < 1e-12
-        and abs(det_96["m2_mean"][-1] - 0.25) < 1e-4
-        and fb_gain > 0.15
-        and reb_ratio > 2.0,
-        f"det Wi=12,24 dDR=0, Wi=96 m2=0.2500; fb_gain={fb_gain:+.4f}, Re_b ratio={reb_ratio:.2f}x",
+        and max_m5 < 1e-13
+        and exp_ok
+        and jensen_ok
+        and abs(u_det_12["dr_mean"][-1] - u_det_12["dr_mean"][0]) < 1e-12
+        and 0.19 < (u_det_24["dr_mean"][0] - u_det_24["dr_mean"][-1]) < 0.21
+        and abs(u_det_48["m2_mean"][-1] - 0.25) < 1e-4
+        and all(abs(c["dr_mean"][-1] - c["dr_mean"][0]) < 1e-12 for c in (u_reb_d12, u_reb_d24, u_reb_d48))
+        and abs(u_reb_d96["m2_mean"][-1] - 0.25) < 1e-4
+        and 1.50 < u_reb_ratio < 1.66
+        and abs(l_det_12["dr_mean"][-1] - l_det_12["dr_mean"][0]) < 1e-12
+        and abs(l_det_24["dr_mean"][-1] - l_det_24["dr_mean"][0]) < 1e-12
+        and abs(l_det_96["m2_mean"][-1] - 0.25) < 1e-4
+        and 0.15 < l_fb_gain < 0.18,
+        f"fb=1 Wi96: rt=-{u_loss_rt:.4f} vs rb=-{u_loss_rb:.4f} ({u_reb_ratio:.2f}x), det Wi24=-{(u_det_24['dr_mean'][0]-u_det_24['dr_mean'][-1]):.4f}; legacy sqrt(Cf/CfN): det Wi12,24=0, fb_gain={l_fb_gain:+.4f}",
     )
 
     # 7. Theorem 4: grid convergence, dy-weighted virkRMSE, Dean/Virk baselines
@@ -313,10 +355,41 @@ def verify_all(ds, emit=True):
         f"m=1, c=0.45, Re=2000: Wi=0 DR={low_map[0]:+.4f}, Wi=0.5 DR={low_map[0.5]:+.4f} (py ref {dr05_ref:+.6f}), zero in (1.0, 1.25)",
     )
 
+    # 13. Cross-check that exp3 sign reversal & exp4 cutoff leakage persist under fb=1 (unit_fb)
+    ud = ds["unitfb_diag.json"]
+    ud_map = {cfg["label"]: {(c["Re"], c["Wi"]): c for c in cfg["cases"]} for cfg in ud["configs"]}
+    max_mud = max(c["max_mass_err"] for cfg in ud["configs"] for c in cfg["cases"])
+    max_ubsum = max(abs(sum(c["final_band_mass"]) - 1.0) for cfg in ud["configs"] for c in cfg["cases"])
+    um48 = ud_map["unitfb_cos_moment"][(2000, 48)]["dr_mean"][-1]
+    uu48 = ud_map["unitfb_cos_poly_unit"][(2000, 48)]["dr_mean"][-1]
+    ur48 = ud_map["unitfb_cos_poly_rouse"][(2000, 48)]["dr_mean"][-1]
+    um96 = ud_map["unitfb_cos_moment"][(2000, 96)]["dr_mean"][-1]
+    uu96 = ud_map["unitfb_cos_poly_unit"][(2000, 96)]["dr_mean"][-1]
+    ur96 = ud_map["unitfb_cos_poly_rouse"][(2000, 96)]["dr_mean"][-1]
+    umc96 = sum(ud_map["unitfb_midpoint_cutoff_moment"][(2000, 96)]["final_band_mass"][3:])
+    urc96 = sum(ud_map["unitfb_random_cutoff_moment"][(2000, 96)]["final_band_mass"][3:])
+    ok(
+        "G13_unitfb_closure_kernel_xcheck",
+        all(cfg["strain_rule"] == "unit_fb" for cfg in ud["configs"])
+        and max_mud < 1e-13
+        and max_ubsum < 1e-6
+        and (um48 - uu48) < -0.04
+        and (um48 - ur48) > 0.03
+        and (um96 - uu96) < -0.15
+        and -0.03 < (um96 - ur96) < 0.0
+        and umc96 == 0.0
+        and 0.56 < urc96 < 0.59,
+        f"fb=1: Wi48 mom-unit={um48-uu48:+.4f} vs rouse={um48-ur48:+.4f}; Wi96 mom-unit={um96-uu96:+.4f} rouse={um96-ur96:+.4f}; cutoff b3..11 mid=0 vs rnd={urc96:.3f}",
+    )
+
     if emit:
         for line in lines:
             print(line)
     return lines
+
+
+def _cfg_by_label(doc, label):
+    return next(c for c in doc["configs"] if c["label"] == label)
 
 
 def run_tamper_tests(ds):
@@ -325,13 +398,16 @@ def run_tamper_tests(ds):
         ("T2_flip_sign_flip_claim", lambda d: d["exp2_analytic_benchmarks.json"]["moment_sign_flip"][2].update({"DR_poly_unit": 0.1})),
         ("T3_break_bateman_mass", lambda d: d["exp2_analytic_benchmarks.json"]["bateman_midpoint"][0].update({"mass_err": 1e-6})),
         ("T4_break_zm_accuracy", lambda d: d["exp2_analytic_benchmarks.json"]["ziff_mcgrady_random"][0].update({"m2_num": 0.85})),
-        ("T5_break_det_threshold", lambda d: d["exp5_feedback_intermittency.json"]["configs"][1]["cases"][4]["dr_mean"].__setitem__(-1, 0.50)),
+        ("T5_break_det_threshold", lambda d: _cfg_by_label(d["exp5_feedback_intermittency.json"], "legacy_sqrtcf_det_fixed_retau")["cases"][4]["dr_mean"].__setitem__(-1, 0.50)),
         ("T6_break_grid_claim", lambda d: d["exp1_grid_baseline.json"]["newtonian"][25].update({"Cf": 0.0046955})),
         ("T7_break_closure_mass", lambda d: d["exp3_closure_ablation.json"]["configs"][0]["cases"][0].update({"max_mass_err": 1e-5})),
         ("T8_break_cutoff_arrest", lambda d: (d["exp4_scission_kernel.json"]["configs"][2]["cases"][7]["final_band_mass"].__setitem__(2, 0.907251), d["exp4_scission_kernel.json"]["configs"][2]["cases"][7]["final_band_mass"].__setitem__(4, 0.05))),
         ("T9_break_low_wi_neg_dr", lambda d: d["exp2_analytic_benchmarks.json"]["moment_low_wi_enhancement"][2].update({"DR_moment": 0.05})),
         ("T10_break_rouse_sign_reversal", lambda d: d["exp3_closure_ablation.json"]["configs"][3]["cases"][6]["dr_mean"].__setitem__(-1, 0.56)),
         ("T11_break_below_lmin_sum", lambda d: (d["exp4_scission_kernel.json"]["configs"][3]["cases"][7]["final_band_mass"].__setitem__(2, 0.593142), d["exp4_scission_kernel.json"]["configs"][3]["cases"][7]["final_band_mass"].__setitem__(4, 0.057203))),
+        ("T12_restore_p32_reb_ratio", lambda d: _cfg_by_label(d["exp5_feedback_intermittency.json"], "unitfb_bursty_fixed_reb")["cases"][7]["dr_mean"].__setitem__(-1, 0.513881)),
+        ("T13_break_unitfb_det_wi24", lambda d: _cfg_by_label(d["exp5_feedback_intermittency.json"], "unitfb_det_fixed_retau")["cases"][5]["dr_mean"].__setitem__(-1, 0.752146)),
+        ("T14_break_unitfb_wi_exp", lambda d: _cfg_by_label(d["exp5_feedback_intermittency.json"], "unitfb_bursty_fixed_reb").update({"wi_cf_exponent": 1.5})),
     ]
     caught = 0
     for name, mutate in tests:
@@ -344,7 +420,7 @@ def run_tamper_tests(ds):
             print(f"PASS [{name}] tamper caught")
         else:
             raise AssertionError(f"TAMPER TEST MISSED: {name}")
-    print(f"SUMMARY: 12/12 check groups passed, {caught}/{len(tests)} tamper tests caught")
+    print(f"SUMMARY: 13/13 check groups passed, {caught}/{len(tests)} tamper tests caught")
 
 
 def main():

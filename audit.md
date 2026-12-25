@@ -62,10 +62,13 @@ All four SLURM array shards (`results_0.json`–`results_3.json`, `53,486,683` B
    `rng(1000003ULL * n + r)` omits `case`, so all 8 `(a, b)` cases share identical `concentration` draws and `G()` burst sequences for each `rep`. This reduces variance for paired comparisons across `(Re, Wi)` but means cases are not statistically independent ensembles.
 
 7. **Defect 7 — Fixed-`Re_tau` vs fixed-`Re_b` and stylized RANS closure (lines 121–124, 137):**
-   - `solve.cpp` holds `Re_tau` (pressure gradient) fixed, whereas many laboratory pipe-loop degradation experiments hold flow rate (`Re_b`) fixed, lowering `Wi_eff = Wi_N (1 - DR)` dramatically when `DR` is large.
+   - `solve.cpp` holds `Re_tau` (pressure gradient) fixed, whereas many laboratory pipe-loop degradation experiments hold flow rate (`Re_b`) fixed. At fixed `Re_b`, `Cf = 2 (u_tau / U_b)^2` gives `(Re_tau / Re_tau_N)^2 = Cf / Cf_N = 1 - DR`, so the physical friction Weissenberg number scales strictly as **power `1`**: `Wi_eff = Wi_N (Cf / Cf_N) = Wi_N (1 - DR)`.
    - The underlying van Driest mixing length (`kappa = 0.41, A+ = 26`, no core wake modification) overpredicts Newtonian channel `Cf` by `+9.03%` relative to Dean (1978) at `Re_tau = 2000` (`0.004696` vs `0.004307`), and `18 * w^2/(1+w^2)` is an ad-hoc algebraic eddy-viscosity suppression, not a viscoelastic FENE-P/DNS constitutive equation.
 
 8. **Defect 8 — 24-iteration bisection precision (line 122):**
-   `24` iterations truncate `s = dU+/dy+` to `2^-24 ≈ 5.96e-8` (harmless for `O(1)` observables here, upgraded to `52` iterations / `~2.2e-16` in `src/solve_fixed.cpp`).
+   `24` iterations truncate `s = dU+/dy+` to `2^-24 ≈ 5.96e-8` (harmless for `O(1)` observables here, upgraded to safeguarded Newton–Raphson / `52`-iter label in `src/solve_fixed.cpp`).
+
+9. **Defect 9 — Unjustified `sqrt(Cf/Cf_N)` strain factor at fixed `Re_tau` (line 137):**
+   At fixed `Re_tau`, the friction velocity `u_tau` and wall strain rate `u_tau^2 / nu` are strictly constant as drag reduction decays (power `0` of `Cf/Cf_N`), while the bulk shear rate `U_b / h` scales as `Cf^(-1/2)` (power `-1/2`). Thus `solve.cpp`'s `sqrt(Cf/Cf_N)` multiplier is an **assumed legacy strain rule** (matching `u_tau / u_tau_N` only if `U_b` were fixed, not `u_tau`), **not** physical wall-shear-rate feedback. Furthermore, multiplying `Wi_eff = Wi_N (Cf/Cf_N)` at fixed `Re_b` by `sqrt(Cf/Cf_N)` double-counts friction reduction as power `3/2` (fixed in Revision 2 of `src/solve_fixed.cpp` by enforcing `StrainRule::UnitFb` whenever `fixed_reb == true`, and reporting `exp5` both with and without `sqrt(Cf/Cf_N)`).
 
 *Note:* Synthetic parameters (`c ∈ [0.3, 0.6)`, `18`, `0.01`, `0.03`, `20`, `sigma = 0.8`) are uncalibrated closure parameters, **not** derived from physical polymer backbone bond energies, Kuhn lengths, or solvent viscosity. This repository therefore constitutes a rigorous **partial result** on the coupled closure dynamics, not a solution to the full open problem `PC-013298`.
