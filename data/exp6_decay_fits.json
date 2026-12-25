@@ -1,0 +1,933 @@
+{
+  "experiment": "exp6_decay_fits",
+  "fits": [
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_moment",
+      "Re": 2000,
+      "Wi": 12,
+      "DR0": 0.651151,
+      "DR475": 0.624524,
+      "y475": 0.959108,
+      "exp": {
+        "rmse": 0.0005175,
+        "tau": 11682.1468
+      },
+      "plateau_exp": {
+        "rmse": 0.0005213,
+        "y_inf": 0.038313,
+        "tau": 11226.6777
+      },
+      "kww": {
+        "rmse": 0.0001562,
+        "tau": 9437.8783,
+        "beta": 1.06464
+      },
+      "power_law": {
+        "rmse": 0.0005494,
+        "tau": 33506.2348,
+        "gamma": 2.88364
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_moment",
+      "Re": 2000,
+      "Wi": 24,
+      "DR0": 0.752146,
+      "DR475": 0.595457,
+      "y475": 0.791678,
+      "exp": {
+        "rmse": 0.005452,
+        "tau": 2115.8903
+      },
+      "plateau_exp": {
+        "rmse": 0.005452,
+        "y_inf": 0.0,
+        "tau": 2116.184
+      },
+      "kww": {
+        "rmse": 0.0011359,
+        "tau": 1632.7595,
+        "beta": 1.16591
+      },
+      "power_law": {
+        "rmse": 0.0062936,
+        "tau": 6014.4609,
+        "gamma": 2.92303
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_moment",
+      "Re": 2000,
+      "Wi": 48,
+      "DR0": 0.804546,
+      "DR475": 0.531195,
+      "y475": 0.660242,
+      "exp": {
+        "rmse": 0.0435052,
+        "tau": 885.9755
+      },
+      "plateau_exp": {
+        "rmse": 0.0099298,
+        "y_inf": 0.630482,
+        "tau": 176.1847
+      },
+      "kww": {
+        "rmse": 0.0215628,
+        "tau": 1647.7427,
+        "beta": 0.62433
+      },
+      "power_law": {
+        "rmse": 0.0153393,
+        "tau": 107.2325,
+        "gamma": 0.26362
+      },
+      "best_model": "plateau_exp"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_moment",
+      "Re": 2000,
+      "Wi": 96,
+      "DR0": 0.831163,
+      "DR475": 0.3515,
+      "y475": 0.422902,
+      "exp": {
+        "rmse": 0.0593211,
+        "tau": 441.7748
+      },
+      "plateau_exp": {
+        "rmse": 0.0183123,
+        "y_inf": 0.41877,
+        "tau": 151.246
+      },
+      "kww": {
+        "rmse": 0.0108163,
+        "tau": 583.6469,
+        "beta": 0.60729
+      },
+      "power_law": {
+        "rmse": 0.0093317,
+        "tau": 88.0974,
+        "gamma": 0.45666
+      },
+      "best_model": "power_law"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_poly_unit",
+      "Re": 2000,
+      "Wi": 12,
+      "DR0": 0.651151,
+      "DR475": 0.594473,
+      "y475": 0.912956,
+      "exp": {
+        "rmse": 0.0011689,
+        "tau": 5371.8914
+      },
+      "plateau_exp": {
+        "rmse": 0.001188,
+        "y_inf": 0.041291,
+        "tau": 5143.3811
+      },
+      "kww": {
+        "rmse": 0.0004382,
+        "tau": 4317.4389,
+        "beta": 1.08672
+      },
+      "power_law": {
+        "rmse": 0.0013154,
+        "tau": 15343.6841,
+        "gamma": 2.88956
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_poly_unit",
+      "Re": 2000,
+      "Wi": 24,
+      "DR0": 0.752146,
+      "DR475": 0.56231,
+      "y475": 0.747608,
+      "exp": {
+        "rmse": 0.0033266,
+        "tau": 1632.7942
+      },
+      "plateau_exp": {
+        "rmse": 0.0033273,
+        "y_inf": 0.000177,
+        "tau": 1632.7164
+      },
+      "kww": {
+        "rmse": 0.0018051,
+        "tau": 1484.8629,
+        "beta": 1.064
+      },
+      "power_law": {
+        "rmse": 0.0044407,
+        "tau": 4634.7101,
+        "gamma": 2.94325
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_poly_unit",
+      "Re": 2000,
+      "Wi": 48,
+      "DR0": 0.804546,
+      "DR475": 0.608548,
+      "y475": 0.756387,
+      "exp": {
+        "rmse": 0.0336844,
+        "tau": 1342.2485
+      },
+      "plateau_exp": {
+        "rmse": 0.003572,
+        "y_inf": 0.741667,
+        "tau": 169.8516
+      },
+      "kww": {
+        "rmse": 0.0125516,
+        "tau": 3936.2314,
+        "beta": 0.56899
+      },
+      "power_law": {
+        "rmse": 0.0080265,
+        "tau": 87.4648,
+        "gamma": 0.15824
+      },
+      "best_model": "plateau_exp"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_poly_unit",
+      "Re": 2000,
+      "Wi": 96,
+      "DR0": 0.831163,
+      "DR475": 0.573761,
+      "y475": 0.690311,
+      "exp": {
+        "rmse": 0.0224338,
+        "tau": 1160.9217
+      },
+      "plateau_exp": {
+        "rmse": 0.0100974,
+        "y_inf": 0.628745,
+        "tau": 293.0082
+      },
+      "kww": {
+        "rmse": 0.0039881,
+        "tau": 2044.5131,
+        "beta": 0.69305
+      },
+      "power_law": {
+        "rmse": 0.0078945,
+        "tau": 207.4716,
+        "gamma": 0.30055
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_poly_rouse",
+      "Re": 2000,
+      "Wi": 12,
+      "DR0": 0.651151,
+      "DR475": 0.603699,
+      "y475": 0.927125,
+      "exp": {
+        "rmse": 0.0011911,
+        "tau": 6506.3247
+      },
+      "plateau_exp": {
+        "rmse": 0.0011992,
+        "y_inf": 0.025876,
+        "tau": 6334.3341
+      },
+      "kww": {
+        "rmse": 0.0004043,
+        "tau": 5381.0881,
+        "beta": 1.06927
+      },
+      "power_law": {
+        "rmse": 0.0012908,
+        "tau": 18896.5234,
+        "gamma": 2.9319
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_poly_rouse",
+      "Re": 2000,
+      "Wi": 24,
+      "DR0": 0.752146,
+      "DR475": 0.523279,
+      "y475": 0.695715,
+      "exp": {
+        "rmse": 0.0113319,
+        "tau": 1398.2339
+      },
+      "plateau_exp": {
+        "rmse": 0.0113319,
+        "y_inf": 0.0,
+        "tau": 1398.4328
+      },
+      "kww": {
+        "rmse": 0.0016267,
+        "tau": 1074.7684,
+        "beta": 1.22726
+      },
+      "power_law": {
+        "rmse": 0.0131224,
+        "tau": 3968.985,
+        "gamma": 2.95656
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_poly_rouse",
+      "Re": 2000,
+      "Wi": 48,
+      "DR0": 0.804546,
+      "DR475": 0.503912,
+      "y475": 0.626331,
+      "exp": {
+        "rmse": 0.0472516,
+        "tau": 784.0435
+      },
+      "plateau_exp": {
+        "rmse": 0.0106099,
+        "y_inf": 0.597559,
+        "tau": 171.0271
+      },
+      "kww": {
+        "rmse": 0.0233775,
+        "tau": 1365.3781,
+        "beta": 0.6242
+      },
+      "power_law": {
+        "rmse": 0.0166455,
+        "tau": 112.1144,
+        "gamma": 0.30393
+      },
+      "best_model": "plateau_exp"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_poly_rouse",
+      "Re": 2000,
+      "Wi": 96,
+      "DR0": 0.831163,
+      "DR475": 0.379092,
+      "y475": 0.456099,
+      "exp": {
+        "rmse": 0.0485386,
+        "tau": 507.1095
+      },
+      "plateau_exp": {
+        "rmse": 0.0177802,
+        "y_inf": 0.432959,
+        "tau": 182.4185
+      },
+      "kww": {
+        "rmse": 0.0077192,
+        "tau": 682.1172,
+        "beta": 0.64552
+      },
+      "power_law": {
+        "rmse": 0.0107985,
+        "tau": 125.8437,
+        "gamma": 0.49105
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_poly_zimm_good",
+      "Re": 2000,
+      "Wi": 12,
+      "DR0": 0.651151,
+      "DR475": 0.605045,
+      "y475": 0.929192,
+      "exp": {
+        "rmse": 0.0010056,
+        "tau": 6670.7917
+      },
+      "plateau_exp": {
+        "rmse": 0.0010056,
+        "y_inf": 0.0,
+        "tau": 6669.9197
+      },
+      "kww": {
+        "rmse": 0.000375,
+        "tau": 5200.4032,
+        "beta": 1.09215
+      },
+      "power_law": {
+        "rmse": 0.0011027,
+        "tau": 18896.5234,
+        "gamma": 2.85958
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_poly_zimm_good",
+      "Re": 2000,
+      "Wi": 24,
+      "DR0": 0.752146,
+      "DR475": 0.553133,
+      "y475": 0.735406,
+      "exp": {
+        "rmse": 0.0067222,
+        "tau": 1599.039
+      },
+      "plateau_exp": {
+        "rmse": 0.0068345,
+        "y_inf": 0.023731,
+        "tau": 1556.5581
+      },
+      "kww": {
+        "rmse": 0.0014053,
+        "tau": 1345.7606,
+        "beta": 1.12449
+      },
+      "power_law": {
+        "rmse": 0.0080705,
+        "tau": 4636.678,
+        "gamma": 3.00509
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_poly_zimm_good",
+      "Re": 2000,
+      "Wi": 48,
+      "DR0": 0.804546,
+      "DR475": 0.557373,
+      "y475": 0.692779,
+      "exp": {
+        "rmse": 0.0424069,
+        "tau": 999.7649
+      },
+      "plateau_exp": {
+        "rmse": 0.0072403,
+        "y_inf": 0.671999,
+        "tau": 165.537
+      },
+      "kww": {
+        "rmse": 0.0187114,
+        "tau": 2313.5383,
+        "beta": 0.57745
+      },
+      "power_law": {
+        "rmse": 0.0127212,
+        "tau": 78.1149,
+        "gamma": 0.19843
+      },
+      "best_model": "plateau_exp"
+    },
+    {
+      "source": "exp3_closure_ablation.json",
+      "label": "cos_poly_zimm_good",
+      "Re": 2000,
+      "Wi": 96,
+      "DR0": 0.831163,
+      "DR475": 0.471944,
+      "y475": 0.567812,
+      "exp": {
+        "rmse": 0.0447175,
+        "tau": 706.5472
+      },
+      "plateau_exp": {
+        "rmse": 0.0158119,
+        "y_inf": 0.554172,
+        "tau": 181.9283
+      },
+      "kww": {
+        "rmse": 0.0060217,
+        "tau": 1228.9184,
+        "beta": 0.59942
+      },
+      "power_law": {
+        "rmse": 0.0095374,
+        "tau": 77.2299,
+        "gamma": 0.27441
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "midpoint_unbounded_moment",
+      "Re": 2000,
+      "Wi": 12,
+      "DR0": 0.651151,
+      "DR475": 0.624524,
+      "y475": 0.959108,
+      "exp": {
+        "rmse": 0.0005175,
+        "tau": 11682.1468
+      },
+      "plateau_exp": {
+        "rmse": 0.0005213,
+        "y_inf": 0.038313,
+        "tau": 11226.6777
+      },
+      "kww": {
+        "rmse": 0.0001562,
+        "tau": 9437.8783,
+        "beta": 1.06464
+      },
+      "power_law": {
+        "rmse": 0.0005494,
+        "tau": 33506.2348,
+        "gamma": 2.88364
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "midpoint_unbounded_moment",
+      "Re": 2000,
+      "Wi": 24,
+      "DR0": 0.752146,
+      "DR475": 0.595457,
+      "y475": 0.791678,
+      "exp": {
+        "rmse": 0.005452,
+        "tau": 2115.8903
+      },
+      "plateau_exp": {
+        "rmse": 0.005452,
+        "y_inf": 0.0,
+        "tau": 2116.184
+      },
+      "kww": {
+        "rmse": 0.0011359,
+        "tau": 1632.7595,
+        "beta": 1.16591
+      },
+      "power_law": {
+        "rmse": 0.0062936,
+        "tau": 6014.4609,
+        "gamma": 2.92303
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "midpoint_unbounded_moment",
+      "Re": 2000,
+      "Wi": 48,
+      "DR0": 0.804546,
+      "DR475": 0.531195,
+      "y475": 0.660242,
+      "exp": {
+        "rmse": 0.0435052,
+        "tau": 885.9755
+      },
+      "plateau_exp": {
+        "rmse": 0.0099298,
+        "y_inf": 0.630482,
+        "tau": 176.1847
+      },
+      "kww": {
+        "rmse": 0.0215628,
+        "tau": 1647.7427,
+        "beta": 0.62433
+      },
+      "power_law": {
+        "rmse": 0.0153393,
+        "tau": 107.2325,
+        "gamma": 0.26362
+      },
+      "best_model": "plateau_exp"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "midpoint_unbounded_moment",
+      "Re": 2000,
+      "Wi": 96,
+      "DR0": 0.831163,
+      "DR475": 0.3515,
+      "y475": 0.422902,
+      "exp": {
+        "rmse": 0.0593211,
+        "tau": 441.7748
+      },
+      "plateau_exp": {
+        "rmse": 0.0183123,
+        "y_inf": 0.41877,
+        "tau": 151.246
+      },
+      "kww": {
+        "rmse": 0.0108163,
+        "tau": 583.6469,
+        "beta": 0.60729
+      },
+      "power_law": {
+        "rmse": 0.0093317,
+        "tau": 88.0974,
+        "gamma": 0.45666
+      },
+      "best_model": "power_law"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "random_unbounded_moment",
+      "Re": 2000,
+      "Wi": 12,
+      "DR0": 0.651151,
+      "DR475": 0.634439,
+      "y475": 0.974334,
+      "exp": {
+        "rmse": 0.0001604,
+        "tau": 18499.6149
+      },
+      "plateau_exp": {
+        "rmse": 0.0001615,
+        "y_inf": 0.030035,
+        "tau": 17937.7862
+      },
+      "kww": {
+        "rmse": 0.0001237,
+        "tau": 17878.2083,
+        "beta": 1.00867
+      },
+      "power_law": {
+        "rmse": 0.0001746,
+        "tau": 45793.5192,
+        "gamma": 2.48514
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "random_unbounded_moment",
+      "Re": 2000,
+      "Wi": 24,
+      "DR0": 0.752146,
+      "DR475": 0.659784,
+      "y475": 0.877203,
+      "exp": {
+        "rmse": 0.0016737,
+        "tau": 3713.3965
+      },
+      "plateau_exp": {
+        "rmse": 0.0017081,
+        "y_inf": 0.036132,
+        "tau": 3572.9535
+      },
+      "kww": {
+        "rmse": 0.00039,
+        "tau": 3242.3968,
+        "beta": 1.06043
+      },
+      "power_law": {
+        "rmse": 0.0019692,
+        "tau": 10657.0791,
+        "gamma": 2.91772
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "random_unbounded_moment",
+      "Re": 2000,
+      "Wi": 48,
+      "DR0": 0.804546,
+      "DR475": 0.544706,
+      "y475": 0.677035,
+      "exp": {
+        "rmse": 0.0101542,
+        "tau": 1117.2211
+      },
+      "plateau_exp": {
+        "rmse": 0.0046632,
+        "y_inf": 0.430755,
+        "tau": 547.5852
+      },
+      "kww": {
+        "rmse": 0.0070107,
+        "tau": 1288.3096,
+        "beta": 0.89617
+      },
+      "power_law": {
+        "rmse": 0.0052097,
+        "tau": 921.8694,
+        "gamma": 0.97092
+      },
+      "best_model": "plateau_exp"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "random_unbounded_moment",
+      "Re": 2000,
+      "Wi": 96,
+      "DR0": 0.831163,
+      "DR475": 0.401052,
+      "y475": 0.482519,
+      "exp": {
+        "rmse": 0.0473179,
+        "tau": 522.8424
+      },
+      "plateau_exp": {
+        "rmse": 0.0045424,
+        "y_inf": 0.44499,
+        "tau": 182.4185
+      },
+      "kww": {
+        "rmse": 0.0178443,
+        "tau": 685.6307,
+        "beta": 0.6768
+      },
+      "power_law": {
+        "rmse": 0.009163,
+        "tau": 134.9684,
+        "gamma": 0.49592
+      },
+      "best_model": "plateau_exp"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "midpoint_cutoff_moment",
+      "Re": 2000,
+      "Wi": 12,
+      "DR0": 0.651151,
+      "DR475": 0.624524,
+      "y475": 0.959108,
+      "exp": {
+        "rmse": 0.0005175,
+        "tau": 11682.1468
+      },
+      "plateau_exp": {
+        "rmse": 0.0005213,
+        "y_inf": 0.038313,
+        "tau": 11226.6777
+      },
+      "kww": {
+        "rmse": 0.0001562,
+        "tau": 9437.8783,
+        "beta": 1.06464
+      },
+      "power_law": {
+        "rmse": 0.0005494,
+        "tau": 33506.2348,
+        "gamma": 2.88364
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "midpoint_cutoff_moment",
+      "Re": 2000,
+      "Wi": 24,
+      "DR0": 0.752146,
+      "DR475": 0.595457,
+      "y475": 0.791678,
+      "exp": {
+        "rmse": 0.005452,
+        "tau": 2115.8903
+      },
+      "plateau_exp": {
+        "rmse": 0.005452,
+        "y_inf": 0.0,
+        "tau": 2116.184
+      },
+      "kww": {
+        "rmse": 0.0011359,
+        "tau": 1632.7595,
+        "beta": 1.16591
+      },
+      "power_law": {
+        "rmse": 0.0062936,
+        "tau": 6014.4609,
+        "gamma": 2.92303
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "midpoint_cutoff_moment",
+      "Re": 2000,
+      "Wi": 48,
+      "DR0": 0.804546,
+      "DR475": 0.531209,
+      "y475": 0.66026,
+      "exp": {
+        "rmse": 0.0435088,
+        "tau": 886.0043
+      },
+      "plateau_exp": {
+        "rmse": 0.009931,
+        "y_inf": 0.630549,
+        "tau": 176.1433
+      },
+      "kww": {
+        "rmse": 0.0215659,
+        "tau": 1646.3021,
+        "beta": 0.6247
+      },
+      "power_law": {
+        "rmse": 0.0153415,
+        "tau": 107.2325,
+        "gamma": 0.26355
+      },
+      "best_model": "plateau_exp"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "midpoint_cutoff_moment",
+      "Re": 2000,
+      "Wi": 96,
+      "DR0": 0.831163,
+      "DR475": 0.356902,
+      "y475": 0.429401,
+      "exp": {
+        "rmse": 0.0606325,
+        "tau": 445.4618
+      },
+      "plateau_exp": {
+        "rmse": 0.0177447,
+        "y_inf": 0.425199,
+        "tau": 148.4278
+      },
+      "kww": {
+        "rmse": 0.011234,
+        "tau": 596.7351,
+        "beta": 0.59969
+      },
+      "power_law": {
+        "rmse": 0.0088561,
+        "tau": 86.9834,
+        "gamma": 0.45057
+      },
+      "best_model": "power_law"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "random_cutoff_moment",
+      "Re": 2000,
+      "Wi": 12,
+      "DR0": 0.651151,
+      "DR475": 0.634439,
+      "y475": 0.974334,
+      "exp": {
+        "rmse": 0.0001604,
+        "tau": 18499.6149
+      },
+      "plateau_exp": {
+        "rmse": 0.0001615,
+        "y_inf": 0.030035,
+        "tau": 17937.7862
+      },
+      "kww": {
+        "rmse": 0.0001237,
+        "tau": 17878.2083,
+        "beta": 1.00867
+      },
+      "power_law": {
+        "rmse": 0.0001746,
+        "tau": 45793.5192,
+        "gamma": 2.48514
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "random_cutoff_moment",
+      "Re": 2000,
+      "Wi": 24,
+      "DR0": 0.752146,
+      "DR475": 0.659784,
+      "y475": 0.877203,
+      "exp": {
+        "rmse": 0.0016737,
+        "tau": 3713.3965
+      },
+      "plateau_exp": {
+        "rmse": 0.0017081,
+        "y_inf": 0.036132,
+        "tau": 3572.9535
+      },
+      "kww": {
+        "rmse": 0.00039,
+        "tau": 3242.3968,
+        "beta": 1.06043
+      },
+      "power_law": {
+        "rmse": 0.0019692,
+        "tau": 10657.0791,
+        "gamma": 2.91772
+      },
+      "best_model": "kww"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "random_cutoff_moment",
+      "Re": 2000,
+      "Wi": 48,
+      "DR0": 0.804546,
+      "DR475": 0.544706,
+      "y475": 0.677036,
+      "exp": {
+        "rmse": 0.0101544,
+        "tau": 1117.2237
+      },
+      "plateau_exp": {
+        "rmse": 0.0046632,
+        "y_inf": 0.430755,
+        "tau": 547.5852
+      },
+      "kww": {
+        "rmse": 0.0070108,
+        "tau": 1288.3096,
+        "beta": 0.89617
+      },
+      "power_law": {
+        "rmse": 0.0052097,
+        "tau": 921.8694,
+        "gamma": 0.97092
+      },
+      "best_model": "plateau_exp"
+    },
+    {
+      "source": "exp4_scission_kernel.json",
+      "label": "random_cutoff_moment",
+      "Re": 2000,
+      "Wi": 96,
+      "DR0": 0.831163,
+      "DR475": 0.401243,
+      "y475": 0.482748,
+      "exp": {
+        "rmse": 0.0473666,
+        "tau": 523.004
+      },
+      "plateau_exp": {
+        "rmse": 0.0045365,
+        "y_inf": 0.445458,
+        "tau": 182.1695
+      },
+      "kww": {
+        "rmse": 0.0178716,
+        "tau": 685.8636,
+        "beta": 0.67667
+      },
+      "power_law": {
+        "rmse": 0.0091845,
+        "tau": 134.8073,
+        "gamma": 0.49544
+      },
+      "best_model": "plateau_exp"
+    }
+  ]
+}
